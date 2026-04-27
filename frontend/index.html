@@ -1,0 +1,634 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeForge — Browser Code Editor</title>
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600;700&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg: #0d0f12;
+      --surface: #13161b;
+      --surface2: #1a1e25;
+      --border: #252a33;
+      --accent: #00e5ff;
+      --accent2: #7c3aed;
+      --success: #22d3a5;
+      --error: #f87171;
+      --warn: #fbbf24;
+      --text: #e2e8f0;
+      --muted: #64748b;
+      --font-mono: 'JetBrains Mono', monospace;
+      --font-ui: 'Syne', sans-serif;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--font-ui);
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    /* ─── Header ─── */
+    header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 0 20px;
+      height: 52px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+      gap: 16px;
+    }
+
+    .logo {
+      font-size: 18px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      color: var(--accent);
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .logo-icon {
+      width: 28px;
+      height: 28px;
+      background: linear-gradient(135deg, var(--accent), var(--accent2));
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 14px;
+    }
+
+    .controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex: 1;
+      justify-content: center;
+    }
+
+    select {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 13px;
+      padding: 6px 12px;
+      border-radius: 6px;
+      cursor: pointer;
+      outline: none;
+      transition: border-color 0.2s;
+    }
+
+    select:hover { border-color: var(--accent); }
+
+    .theme-toggle {
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-size: 16px;
+      width: 34px;
+      height: 34px;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.2s;
+    }
+
+    .theme-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+    .btn-run {
+      background: var(--accent);
+      color: #000;
+      font-family: var(--font-ui);
+      font-weight: 700;
+      font-size: 13px;
+      padding: 7px 20px;
+      border: none;
+      border-radius: 6px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s;
+      white-space: nowrap;
+    }
+
+    .btn-run:hover { background: #33eaff; transform: translateY(-1px); }
+    .btn-run:active { transform: translateY(0); }
+    .btn-run:disabled { background: var(--border); color: var(--muted); cursor: not-allowed; transform: none; }
+
+    .btn-clear {
+      background: transparent;
+      border: 1px solid var(--border);
+      color: var(--muted);
+      font-family: var(--font-ui);
+      font-size: 12px;
+      padding: 7px 14px;
+      border-radius: 6px;
+      cursor: pointer;
+      transition: all 0.15s;
+    }
+
+    .btn-clear:hover { border-color: var(--error); color: var(--error); }
+
+    /* ─── Main Layout ─── */
+    main {
+      display: flex;
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ─── Editor Pane ─── */
+    .editor-pane {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      min-width: 0;
+    }
+
+    .pane-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 16px;
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .pane-label {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .dot {
+      width: 8px; height: 8px;
+      border-radius: 50%;
+    }
+
+    #editor-container {
+      flex: 1;
+      overflow: hidden;
+    }
+
+    /* ─── Output Pane ─── */
+    .output-pane {
+      width: 42%;
+      min-width: 280px;
+      display: flex;
+      flex-direction: column;
+      background: var(--surface);
+    }
+
+    .output-body {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+    }
+
+    .output-body::-webkit-scrollbar { width: 4px; }
+    .output-body::-webkit-scrollbar-track { background: transparent; }
+    .output-body::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .output-placeholder {
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      height: 100%;
+      gap: 10px;
+      text-align: center;
+    }
+
+    .output-placeholder .big-icon { font-size: 40px; opacity: 0.3; }
+
+    .output-line { white-space: pre-wrap; word-break: break-word; }
+    .output-stdout { color: var(--text); }
+    .output-stderr { color: var(--error); }
+    .output-info { color: var(--accent); font-size: 11px; }
+    .output-success { color: var(--success); }
+
+    .status-bar {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      padding: 6px 16px;
+      background: var(--surface2);
+      border-top: 1px solid var(--border);
+      font-size: 11px;
+      font-family: var(--font-mono);
+      color: var(--muted);
+      flex-shrink: 0;
+    }
+
+    .status-dot {
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--muted);
+    }
+
+    .status-dot.running { background: var(--warn); animation: pulse 1s infinite; }
+    .status-dot.success { background: var(--success); }
+    .status-dot.error { background: var(--error); }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+
+    /* ─── Spinner ─── */
+    .spinner {
+      display: inline-block;
+      width: 12px; height: 12px;
+      border: 2px solid rgba(0,0,0,0.3);
+      border-top-color: #000;
+      border-radius: 50%;
+      animation: spin 0.6s linear infinite;
+    }
+
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ─── Resizer ─── */
+    .resizer {
+      width: 4px;
+      background: var(--border);
+      cursor: col-resize;
+      transition: background 0.2s;
+      flex-shrink: 0;
+    }
+    .resizer:hover { background: var(--accent); }
+
+    /* ─── Toast ─── */
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      background: var(--surface2);
+      border: 1px solid var(--border);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 10px 16px;
+      border-radius: 8px;
+      opacity: 0;
+      transform: translateY(10px);
+      transition: all 0.3s;
+      pointer-events: none;
+      z-index: 999;
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+
+    /* Light theme */
+    body.light {
+      --bg: #f8fafc;
+      --surface: #ffffff;
+      --surface2: #f1f5f9;
+      --border: #e2e8f0;
+      --text: #1e293b;
+      --muted: #94a3b8;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="logo">
+    <div class="logo-icon">⚡</div>
+    CodeForge
+  </div>
+
+  <div class="controls">
+    <select id="lang-select">
+      <option value="python">🐍 Python</option>
+      <option value="javascript">🟨 JavaScript</option>
+      <option value="java">☕ Java</option>
+      <option value="c">⚙️ C</option>
+    </select>
+
+    <button class="theme-toggle" id="theme-btn" title="Toggle theme">🌙</button>
+  </div>
+
+  <div style="display:flex;gap:8px;align-items:center;">
+    <button class="btn-clear" id="clear-btn">Clear</button>
+    <button class="btn-run" id="run-btn">
+      <span>▶</span> Run
+    </button>
+  </div>
+</header>
+
+<main>
+  <div class="editor-pane" id="editor-pane">
+    <div class="pane-header">
+      <div class="pane-label">
+        <div class="dot" style="background:#f87171"></div>
+        <div class="dot" style="background:#fbbf24"></div>
+        <div class="dot" style="background:#22d3a5"></div>
+        &nbsp; editor
+      </div>
+      <span id="lang-label">python</span>
+    </div>
+    <div id="editor-container"></div>
+  </div>
+
+  <div class="resizer" id="resizer"></div>
+
+  <div class="output-pane" id="output-pane">
+    <div class="pane-header">
+      <div class="pane-label">
+        <div class="dot" style="background:var(--accent)"></div>
+        &nbsp; output
+      </div>
+      <span id="exec-time"></span>
+    </div>
+    <div class="output-body" id="output-body">
+      <div class="output-placeholder" id="placeholder">
+        <div class="big-icon">⚡</div>
+        <div>Write code and hit <strong>Run</strong></div>
+        <div style="font-size:11px;opacity:0.5">Ctrl+Enter to execute</div>
+      </div>
+    </div>
+    <div class="status-bar">
+      <div class="status-dot" id="status-dot"></div>
+      <span id="status-text">Ready</span>
+    </div>
+  </div>
+</main>
+
+<div class="toast" id="toast"></div>
+
+<!-- Monaco Editor via CDN -->
+<script src="https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs/loader.min.js"></script>
+<script>
+  const BACKEND = "http://localhost:5000";
+
+  const DEFAULT_CODE = {
+    python: `# Python — Hello, World!
+print("Hello from CodeForge!")
+
+# Fibonacci
+def fib(n):
+    a, b = 0, 1
+    for _ in range(n):
+        print(a, end=" ")
+        a, b = b, a + b
+
+print()
+fib(10)
+`,
+    javascript: `// JavaScript — Hello, World!
+console.log("Hello from CodeForge!");
+
+// Arrow functions & array methods
+const nums = [1, 2, 3, 4, 5];
+const squares = nums.map(n => n ** 2);
+console.log("Squares:", squares.join(", "));
+`,
+    java: `// Java — Hello, World!
+// Note: your code will be wrapped in a Main class automatically.
+System.out.println("Hello from CodeForge!");
+
+int[] arr = {5, 3, 1, 4, 2};
+java.util.Arrays.sort(arr);
+System.out.print("Sorted: ");
+for (int x : arr) System.out.print(x + " ");
+System.out.println();
+`,
+    c: `// C — Hello, World!
+#include <stdio.h>
+
+int main() {
+    printf("Hello from CodeForge!\\n");
+    
+    int i;
+    for (i = 1; i <= 5; i++) {
+        printf("%d squared = %d\\n", i, i * i);
+    }
+    return 0;
+}
+`,
+  };
+
+  let editor;
+  let currentLang = "python";
+
+  require.config({ paths: { vs: "https://cdnjs.cloudflare.com/ajax/libs/monaco-editor/0.44.0/min/vs" } });
+
+  require(["vs/editor/editor.main"], function () {
+    monaco.editor.defineTheme("codeforge-dark", {
+      base: "vs-dark",
+      inherit: true,
+      rules: [
+        { token: "comment", foreground: "4a5568", fontStyle: "italic" },
+        { token: "keyword", foreground: "00e5ff" },
+        { token: "string", foreground: "22d3a5" },
+        { token: "number", foreground: "fbbf24" },
+      ],
+      colors: {
+        "editor.background": "#0d0f12",
+        "editor.foreground": "#e2e8f0",
+        "editor.lineHighlightBackground": "#13161b",
+        "editorLineNumber.foreground": "#2d3748",
+        "editorLineNumber.activeForeground": "#00e5ff",
+        "editor.selectionBackground": "#00e5ff33",
+        "editorCursor.foreground": "#00e5ff",
+      },
+    });
+
+    monaco.editor.defineTheme("codeforge-light", {
+      base: "vs",
+      inherit: true,
+      rules: [],
+      colors: {
+        "editor.background": "#f8fafc",
+        "editor.lineHighlightBackground": "#f1f5f9",
+      },
+    });
+
+    editor = monaco.editor.create(document.getElementById("editor-container"), {
+      value: DEFAULT_CODE[currentLang],
+      language: "python",
+      theme: "codeforge-dark",
+      fontSize: 14,
+      fontFamily: "'JetBrains Mono', monospace",
+      fontLigatures: true,
+      minimap: { enabled: false },
+      scrollBeyondLastLine: false,
+      lineNumbers: "on",
+      renderLineHighlight: "all",
+      padding: { top: 12, bottom: 12 },
+      smoothScrolling: true,
+      cursorBlinking: "smooth",
+      automaticLayout: true,
+    });
+
+    // Ctrl+Enter to run
+    editor.addCommand(monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter, runCode);
+  });
+
+  // Language switch
+  const langSelect = document.getElementById("lang-select");
+  langSelect.addEventListener("change", () => {
+    currentLang = langSelect.value;
+    document.getElementById("lang-label").textContent = currentLang;
+    if (editor) {
+      monaco.editor.setModelLanguage(editor.getModel(), currentLang === "c" ? "c" : currentLang);
+      editor.setValue(DEFAULT_CODE[currentLang]);
+    }
+  });
+
+  // Run button
+  document.getElementById("run-btn").addEventListener("click", runCode);
+  document.getElementById("clear-btn").addEventListener("click", clearOutput);
+
+  function setStatus(state, text) {
+    const dot = document.getElementById("status-dot");
+    const statusText = document.getElementById("status-text");
+    dot.className = "status-dot" + (state ? ` ${state}` : "");
+    statusText.textContent = text;
+  }
+
+  function clearOutput() {
+    const body = document.getElementById("output-body");
+    body.innerHTML = `<div class="output-placeholder" id="placeholder">
+      <div class="big-icon">⚡</div>
+      <div>Write code and hit <strong>Run</strong></div>
+      <div style="font-size:11px;opacity:0.5">Ctrl+Enter to execute</div>
+    </div>`;
+    document.getElementById("exec-time").textContent = "";
+    setStatus("", "Ready");
+  }
+
+  async function runCode() {
+    if (!editor) return;
+    const code = editor.getValue().trim();
+    if (!code) return showToast("Nothing to run!");
+
+    const runBtn = document.getElementById("run-btn");
+    runBtn.disabled = true;
+    runBtn.innerHTML = `<div class="spinner"></div> Running`;
+    setStatus("running", "Executing...");
+
+    const outputBody = document.getElementById("output-body");
+    outputBody.innerHTML = "";
+
+    try {
+      const res = await fetch(`${BACKEND}/api/execute`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code, language: currentLang }),
+      });
+
+      if (!res.ok) throw new Error(`Server error: ${res.status}`);
+
+      const data = await res.json();
+
+      // Show output
+      if (data.output) {
+        const lines = data.output.split("\n");
+        lines.forEach((line) => {
+          const el = document.createElement("div");
+          el.className = "output-line output-stdout";
+          el.textContent = line;
+          outputBody.appendChild(el);
+        });
+      }
+
+      if (data.error) {
+        const errEl = document.createElement("div");
+        errEl.className = "output-line output-stderr";
+        errEl.textContent = data.error;
+        outputBody.appendChild(errEl);
+        setStatus("error", "Error");
+      } else {
+        setStatus("success", "Done");
+      }
+
+      // Exec time
+      const timeEl = document.createElement("div");
+      timeEl.className = "output-line output-info";
+      timeEl.style.marginTop = "12px";
+      timeEl.textContent = `⏱ Executed in ${data.execTime}ms`;
+      outputBody.appendChild(timeEl);
+
+      document.getElementById("exec-time").textContent = `${data.execTime}ms`;
+
+      if (!data.output && !data.error) {
+        outputBody.innerHTML = `<div class="output-placeholder"><div class="big-icon">✅</div><div>No output produced</div></div>`;
+      }
+    } catch (err) {
+      outputBody.innerHTML = `<div class="output-line output-stderr">⚠️ Could not connect to backend.\n\nMake sure the server is running:\n  cd backend && npm start</div>`;
+      setStatus("error", "Connection failed");
+    } finally {
+      runBtn.disabled = false;
+      runBtn.innerHTML = `<span>▶</span> Run`;
+    }
+  }
+
+  // Theme toggle
+  let isDark = true;
+  document.getElementById("theme-btn").addEventListener("click", () => {
+    isDark = !isDark;
+    document.body.classList.toggle("light", !isDark);
+    document.getElementById("theme-btn").textContent = isDark ? "🌙" : "☀️";
+    if (editor) monaco.editor.setTheme(isDark ? "codeforge-dark" : "codeforge-light");
+  });
+
+  // Drag resizer
+  const resizer = document.getElementById("resizer");
+  const outputPane = document.getElementById("output-pane");
+  let isResizing = false;
+
+  resizer.addEventListener("mousedown", (e) => {
+    isResizing = true;
+    document.body.style.cursor = "col-resize";
+    document.body.style.userSelect = "none";
+  });
+
+  document.addEventListener("mousemove", (e) => {
+    if (!isResizing) return;
+    const main = document.querySelector("main");
+    const mainRect = main.getBoundingClientRect();
+    const newWidth = mainRect.right - e.clientX;
+    const clamp = Math.max(240, Math.min(newWidth, mainRect.width * 0.6));
+    outputPane.style.width = clamp + "px";
+  });
+
+  document.addEventListener("mouseup", () => {
+    isResizing = false;
+    document.body.style.cursor = "";
+    document.body.style.userSelect = "";
+  });
+
+  // Toast
+  function showToast(msg) {
+    const t = document.getElementById("toast");
+    t.textContent = msg;
+    t.classList.add("show");
+    setTimeout(() => t.classList.remove("show"), 2500);
+  }
+</script>
+</body>
+</html>
